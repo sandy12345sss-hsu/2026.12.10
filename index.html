@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="page-title">個人數位名片 | Digital Profile Card</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts: Noto Sans TC 與 Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- 引入 QRCode.js 用於動態生成可真實掃描的 QR Code -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- 引入 Lucide Icons 圖示庫 -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- 引入 html2canvas 用於匯出高畫質名片圖片 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'glass': '0 20px 50px -12px rgba(15, 23, 42, 0.12), 0 0 1px 1px rgba(255, 255, 255, 0.6) inset',
+                        'card-hover': '0 10px 25px -5px rgba(59, 130, 246, 0.12), 0 8px 10px -6px rgba(59, 130, 246, 0.08)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 自訂細膩動態背景與平滑過渡 */
+        body {
+            background: radial-gradient(circle at 15% 15%, #e0e7ff 0%, transparent 45%),
+                        radial-gradient(circle at 85% 25%, #fae8ff 0%, transparent 45%),
+                        radial-gradient(circle at 50% 85%, #e0f2fe 0%, transparent 50%),
+                        #f8fafc;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+        }
+
+        /* 隱藏 QR Code 預設生成的 img alt 閃爍，確保置中對齊 */
+        .qr-wrapper img, .qr-wrapper canvas {
+            margin: 0 auto;
+            border-radius: 0.5rem;
+            display: block !important;
+        }
+
+        /* 編輯模式輸入框微動畫 */
+        .edit-input {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .edit-input:focus {
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col items-center justify-center p-4 sm:p-6 md:p-10 selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- 頂部懸浮功能操作列 (不列入匯出圖片範圍) -->
+    <div id="toolbar" class="w-full max-w-lg mb-4 flex flex-wrap items-center justify-between gap-2 px-1">
+        <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-white/80 text-slate-600 shadow-sm border border-slate-200/60">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                數位名片已就緒
+            </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- 重設預設值按鈕 (僅編輯模式顯示) -->
+            <button id="btn-reset" onclick="resetToDefault()" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-rose-600 bg-white/90 hover:bg-rose-50 border border-rose-200/80 shadow-sm transition-all active:scale-95" title="恢復預設範例資料">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span>重設</span>
+            </button>
+
+            <!-- 編輯資料切換開關 -->
+            <button id="btn-toggle-edit" onclick="toggleEditMode()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 shadow-sm transition-all active:scale-95">
+                <i id="icon-edit" data-lucide="pencil" class="w-4 h-4 text-indigo-600"></i>
+                <span id="text-edit">編輯資料</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 主名片容器 (Apple Wallet 風格卡片) -->
+    <main id="card-capture-area" class="w-full max-w-lg glass-panel rounded-3xl shadow-glass overflow-hidden transition-all duration-300 relative">
+        
+        <!-- 頂部質感漸層裝飾條 -->
+        <div class="h-28 sm:h-32 w-full bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-800 relative overflow-hidden">
+            <!-- 細微幾何光暈 -->
+            <div class="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-indigo-500/20 blur-2xl"></div>
+            <div class="absolute -bottom-16 -left-10 w-44 h-44 rounded-full bg-sky-400/20 blur-2xl"></div>
+            <div class="absolute top-4 right-5 text-white/40 text-[11px] font-medium tracking-widest uppercase">
+                Digital Pass
+            </div>
+        </div>
+
+        <!-- 卡片內容區塊 -->
+        <div class="px-5 sm:px-8 pb-8 -mt-14 sm:-mt-16 relative z-10">
+            
+            <!-- 1. 個人基本資訊區塊 -->
+            <section class="flex flex-col items-center text-center">
+                <!-- 頭像上傳與顯示容器 -->
+                <div class="relative group">
+                    <div id="avatar-container" onclick="triggerAvatarUpload()" class="w-28 h-28 sm:w-32 sm:h-32 rounded-full p-1 bg-white shadow-lg cursor-pointer overflow-hidden transition-transform duration-300 group-hover:scale-[1.02]">
+                        <img id="avatar-img" src="" alt="個人頭像" class="w-full h-full object-cover rounded-full bg-slate-100">
+                    </div>
+                    <!-- 相機更換提示徽章 -->
+                    <button type="button" onclick="triggerAvatarUpload()" aria-label="更換大頭貼" class="absolute bottom-1 right-1 w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center shadow-md border-2 border-white hover:bg-indigo-600 transition-colors">
+                        <i data-lucide="camera" class="w-4 h-4"></i>
+                    </button>
+                    <input type="file" id="avatar-input" accept="image/*" class="hidden" onchange="handleAvatarChange(event)">
+                </div>
+
+                <!-- 檢視模式：姓名、職稱與簡介 -->
+                <div id="profile-view" class="mt-4 w-full">
+                    <h1 id="view-name" class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight"></h1>
+                    <p id="view-title" class="mt-1 text-sm sm:text-base font-medium text-indigo-600"></p>
+                    <p id="view-bio" class="mt-3 text-xs sm:text-sm text-slate-600 leading-relaxed max-w-md mx-auto"></p>
+                </div>
+
+                <!-- 編輯模式：基本資料表單 -->
+                <div id="profile-edit" class="hidden mt-4 w-full space-y-3 text-left bg-white/80 p-4 rounded-2xl border border-indigo-100 shadow-sm">
+                    <div class="text-xs font-bold text-indigo-600 uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="user-pen" class="w-3.5 h-3.5"></i> 基本資訊設定
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">姓名</label>
+                            <input type="text" id="input-name" oninput="handleInputUpdate()" placeholder="Your Name" class="edit-input w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">職稱 / 專業領域</label>
+                            <input type="text" id="input-title" oninput="handleInputUpdate()" placeholder="Your Title / Role" class="edit-input w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">簡短個人標語 / 簡介</label>
+                        <textarea id="input-bio" rows="2" oninput="handleInputUpdate()" placeholder="在此輸入您的個人簡介、專長領域或座右銘..." class="edit-input w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 resize-none"></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 分隔線 -->
+            <div class="my-6 border-t border-slate-200/70"></div>
+
+            <!-- 2. 聯絡方式與社群連結區塊 -->
+            <section class="space-y-3">
+                <div class="flex items-center justify-between px-1">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">聯絡方式與社群</h2>
+                    <span class="text-[11px] text-slate-400">點擊卡片開啟或複製</span>
+                </div>
+
+                <!-- 編輯模式：聯絡資訊表單 -->
+                <div id="contact-edit" class="hidden space-y-3 bg-white/80 p-4 rounded-2xl border border-indigo-100 shadow-sm">
+                    <div class="text-xs font-bold text-indigo-600 uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="link" class="w-3.5 h-3.5"></i> 社群與連結設定
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">E-mail 電子信箱</label>
+                        <input type="email" id="input-email" oninput="handleInputUpdate()" placeholder="your.email@example.com" class="edit-input w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Instagram 帳號 (不含@)</label>
+                            <input type="text" id="input-ig" oninput="handleInputUpdate()" placeholder="your_ig" class="edit-input w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Line ID</label>
+                            <input type="text" id="input-line-id" oninput="handleInputUpdate()" placeholder="your_line_id" class="edit-input w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Line 加好友連結 (QR Code 掃描目標)</label>
+                        <input type="url" id="input-line-url" oninput="handleInputUpdate()" placeholder="https://line.me/ti/p/~your_line_id" class="edit-input w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">個人履歷 / 作品集網址 (履歷 QR Code 目標)</label>
+                        <input type="url" id="input-resume-url" oninput="handleInputUpdate()" placeholder="https://example.com/resume" class="edit-input w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <!-- 卡片式按鈕列表 -->
+                <div id="contact-view" class="space-y-2.5">
+                    <!-- E-mail 卡片 -->
+                    <div class="group flex items-center justify-between p-3 sm:p-3.5 rounded-2xl bg-white/90 hover:bg-white border border-slate-200/70 hover:border-indigo-200 shadow-sm hover:shadow-card-hover transition-all">
+                        <a id="link-email" href="#" class="flex items-center gap-3.5 min-w-0 flex-1">
+                            <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                <i data-lucide="mail" class="w-5 h-5"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="text-[11px] font-medium text-slate-400">E-mail</div>
+                                <div id="view-email" class="text-sm font-semibold text-slate-800 truncate"></div>
+                            </div>
+                        </a>
+                        <button type="button" onclick="copyField('email')" class="p-2.5 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors shrink-0" title="複製 E-mail">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <!-- Instagram 卡片 -->
+                    <div class="group flex items-center justify-between p-3 sm:p-3.5 rounded-2xl bg-white/90 hover:bg-white border border-slate-200/70 hover:border-pink-200 shadow-sm hover:shadow-card-hover transition-all">
+                        <a id="link-ig" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3.5 min-w-0 flex-1">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-50 via-pink-50 to-purple-50 text-pink-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                <i data-lucide="instagram" class="w-5 h-5"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="text-[11px] font-medium text-slate-400">Instagram</div>
+                                <div id="view-ig" class="text-sm font-semibold text-slate-800 truncate"></div>
+                            </div>
+                        </a>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="copyField('ig')" class="p-2.5 rounded-xl text-slate-400 hover:text-pink-600 hover:bg-pink-50 transition-colors" title="複製 IG 帳號">
+                                <i data-lucide="copy" class="w-4 h-4"></i>
+                            </button>
+                            <a id="ext-ig" href="#" target="_blank" rel="noopener noreferrer" class="p-2.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors" title="開啟 Instagram">
+                                <i data-lucide="external-link" class="w-4 h-4"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Line 卡片 -->
+                    <div class="group flex items-center justify-between p-3 sm:p-3.5 rounded-2xl bg-white/90 hover:bg-white border border-slate-200/70 hover:border-emerald-200 shadow-sm hover:shadow-card-hover transition-all">
+                        <a id="link-line" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3.5 min-w-0 flex-1">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                <!-- Line 專屬對話氣泡 SVG 圖示 -->
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
+                                </svg>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="text-[11px] font-medium text-slate-400">LINE ID</div>
+                                <div id="view-line-id" class="text-sm font-semibold text-slate-800 truncate"></div>
+                            </div>
+                        </a>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="copyField('lineId')" class="p-2.5 rounded-xl text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors" title="複製 Line ID">
+                                <i data-lucide="copy" class="w-4 h-4"></i>
+                            </button>
+                            <a id="ext-line" href="#" target="_blank" rel="noopener noreferrer" class="p-2.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors" title="加入 Line 好友">
+                                <i data-lucide="external-link" class="w-4 h-4"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 分隔線 -->
+            <div class="my-6 border-t border-slate-200/70"></div>
+
+            <!-- 3. 雙 QR Code 展示區 -->
+            <section>
+                <div class="flex items-center justify-between px-1 mb-3">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">快速掃描行動條碼</h2>
+                    <span class="text-[11px] text-indigo-600 font-medium">即時動態生成</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- QR Code 1: 聯絡方式 / Line -->
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col items-center text-center transition-transform hover:-translate-y-0.5">
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold mb-3">
+                            <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                            <span>LINE 聯絡條碼</span>
+                        </div>
+                        <div class="p-2.5 bg-white rounded-xl border border-slate-100 shadow-inner">
+                            <div id="qrcode-contact" class="qr-wrapper w-[136px] h-[136px] flex items-center justify-center"></div>
+                        </div>
+                        <p class="mt-3 text-xs font-medium text-slate-700">掃描立即加 LINE 好友</p>
+                        <p id="qr-contact-caption" class="mt-0.5 text-[11px] text-slate-400 truncate max-w-full px-2"></p>
+                    </div>
+
+                    <!-- QR Code 2: 個人履歷 -->
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col items-center text-center transition-transform hover:-translate-y-0.5">
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-3">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                            <span>個人履歷條碼</span>
+                        </div>
+                        <div class="p-2.5 bg-white rounded-xl border border-slate-100 shadow-inner">
+                            <div id="qrcode-resume" class="qr-wrapper w-[136px] h-[136px] flex items-center justify-center"></div>
+                        </div>
+                        <a id="link-resume-direct" href="#" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700">
+                            <span>線上瀏覽完整履歷</span>
+                            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                        </a>
+                        <p id="qr-resume-caption" class="mt-0.5 text-[11px] text-slate-400 truncate max-w-full px-2"></p>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- 4. 底部匯出與分享功能列 -->
+    <footer class="w-full max-w-lg mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 px-1">
+        <button type="button" onclick="downloadCardImage()" class="flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-md transition-all active:scale-[0.98]">
+            <i data-lucide="image-down" class="w-4 h-4 text-sky-300"></i>
+            <span>下載高畫質名片圖</span>
+        </button>
+
+        <button type="button" onclick="exportStandaloneHTML()" class="flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/90 text-sm font-semibold shadow-sm transition-all active:scale-[0.98]">
+            <i data-lucide="file-code-2" class="w-4 h-4 text-indigo-600"></i>
+            <span>儲存為獨立 HTML 檔</span>
+        </button>
+    </footer>
+
+    <!-- 底部提示提示 Toast 通知 -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+        <div class="flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-slate-900/95 text-white text-xs sm:text-sm font-medium shadow-xl backdrop-blur-md border border-white/10">
+            <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span id="toast-message">已複製到剪貼簿</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 預設個人名片資料結構
+         * 若使用者匯出獨立 HTML 檔，此物件會被自動替換為最新修改後的數值
+         */
+        const DEFAULT_PROFILE = /*__PROFILE_DATA_START__*/{
+            name: "Your Name",
+            title: "Your Title / Role",
+            bio: "在此輸入您的個人簡介、專業領域或聯絡說明，點擊右上方「編輯資料」即可隨時自訂內容。",
+            email: "your.email@example.com",
+            ig: "your_ig",
+            lineId: "your_line_id",
+            lineUrl: "https://line.me/ti/p/~your_line_id",
+            resumeUrl: "https://example.com/resume",
+            avatar: "" // 若為空字串則動態生成質感 SVG 預設頭像
+        }/*__PROFILE_DATA_END__*/;
+
+        const STORAGE_KEY = "digital_business_card_v2";
+        let currentProfile = { ...DEFAULT_PROFILE };
+        let isEditMode = false;
+        let toastTimer = null;
+
+        /**
+         * 初始化應用程式：載入資料、渲染畫面與圖示
+         */
+        window.addEventListener("DOMContentLoaded", () => {
+            loadFromLocalStorage();
+            syncInputsWithProfile();
+            renderAll();
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        });
+
+        /**
+         * 從 localStorage 讀取已儲存的個人設定
+         */
+        function loadFromLocalStorage() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    currentProfile = { ...DEFAULT_PROFILE, ...parsed };
+                }
+            } catch (err) {
+                console.warn("無法讀取本地儲存資料:", err);
+            }
+        }
+
+        /**
+         * 將目前設定儲存至 localStorage
+         */
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(currentProfile));
+            } catch (err) {
+                console.warn("無法寫入本地儲存資料:", err);
+            }
+        }
+
+        /**
+         * 將 currentProfile 同步填入編輯模式表單欄位
+         */
+        function syncInputsWithProfile() {
+            document.getElementById("input-name").value = currentProfile.name === "Your Name" ? "" : currentProfile.name;
+            document.getElementById("input-title").value = currentProfile.title || "";
+            document.getElementById("input-bio").value = currentProfile.bio || "";
+            document.getElementById("input-email").value = currentProfile.email || "";
+            document.getElementById("input-ig").value = currentProfile.ig || "";
+            document.getElementById("input-line-id").value = currentProfile.lineId || "";
+            document.getElementById("input-line-url").value = currentProfile.lineUrl || "";
+            document.getElementById("input-resume-url").value = currentProfile.resumeUrl || "";
+        }
+
+        /**
+         * 生成質感預設 SVG 頭像 Data URI
+         */
+        function getDefaultAvatarDataUri(name) {
+            const initial = (name && name.trim() ? name.trim().charAt(0).toUpperCase() : "Y");
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+                <defs>
+                    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#4f46e5"/>
+                        <stop offset="100%" stop-color="#0ea5e9"/>
+                    </linearGradient>
+                </defs>
+                <rect width="256" height="256" fill="url(#bg)"/>
+                <circle cx="128" cy="96" r="42" fill="rgba(255,255,255,0.92)"/>
+                <path d="M52 224c0-42 34-72 76-72s76 30 76 72" fill="rgba(255,255,255,0.92)"/>
+                <text x="128" y="108" font-family="Inter, sans-serif" font-size="34" font-weight="700" fill="#4338ca" text-anchor="middle">${initial}</text>
+            </svg>`;
+            return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+        }
+
+        /**
+         * 渲染名片所有檢視資訊與 QR Code
+         */
+        function renderAll() {
+            const name = currentProfile.name || "Your Name";
+            document.getElementById("page-title").textContent = `${name} | 個人數位名片`;
+            document.getElementById("view-name").textContent = name;
+            document.getElementById("view-title").textContent = currentProfile.title || "Your Title / Role";
+            document.getElementById("view-bio").textContent = currentProfile.bio || "";
+
+            // 頭像渲染
+            const avatarImg = document.getElementById("avatar-img");
+            avatarImg.src = currentProfile.avatar ? currentProfile.avatar : getDefaultAvatarDataUri(name);
+
+            // E-mail
+            const email = currentProfile.email || "your.email@example.com";
+            document.getElementById("view-email").textContent = email;
+            document.getElementById("link-email").href = `mailto:${email}`;
+
+            // Instagram
+            const igClean = (currentProfile.ig || "your_ig").replace(/^@+/, "");
+            const igUrl = `https://www.instagram.com/${encodeURIComponent(igClean)}/`;
+            document.getElementById("view-ig").textContent = `@${igClean}`;
+            document.getElementById("link-ig").href = igUrl;
+            document.getElementById("ext-ig").href = igUrl;
+
+            // Line
+            const lineId = currentProfile.lineId || "your_line_id";
+            const lineUrl = currentProfile.lineUrl || `https://line.me/ti/p/~${encodeURIComponent(lineId)}`;
+            document.getElementById("view-line-id").textContent = lineId;
+            document.getElementById("link-line").href = lineUrl;
+            document.getElementById("ext-line").href = lineUrl;
+            document.getElementById("qr-contact-caption").textContent = `ID: ${lineId}`;
+
+            // 個人履歷
+            const resumeUrl = currentProfile.resumeUrl || "https://example.com/resume";
+            document.getElementById("link-resume-direct").href = resumeUrl;
+            document.getElementById("qr-resume-caption").textContent = resumeUrl.replace(/^https?:\/\//, "");
+
+            // 生成雙 QR Code
+            renderQRCode("qrcode-contact", lineUrl);
+            renderQRCode("qrcode-resume", resumeUrl);
+        }
+
+        /**
+         * 動態生成指定容器的 QR Code
+         */
+        function renderQRCode(elementId, text) {
+            const container = document.getElementById(elementId);
+            if (!container) return;
+            container.innerHTML = "";
+            if (typeof QRCode !== "undefined") {
+                try {
+                    new QRCode(container, {
+                        text: text || "https://example.com",
+                        width: 120,
+                        height: 120,
+                        colorDark: "#0f172a",
+                        colorLight: "#ffffff",
+                        correctLevel: QRCode.CorrectLevel.M
+                    });
+                } catch (err) {
+                    console.error("QR Code 生成失敗:", err);
+                }
+            }
+        }
+
+        /**
+         * 切換編輯 / 檢視模式
+         */
+        function toggleEditMode() {
+            isEditMode = !isEditMode;
+            const profileEdit = document.getElementById("profile-edit");
+            const contactEdit = document.getElementById("contact-edit");
+            const btnReset = document.getElementById("btn-reset");
+            const textEdit = document.getElementById("text-edit");
+            const iconEdit = document.getElementById("icon-edit");
+
+            if (isEditMode) {
+                profileEdit.classList.remove("hidden");
+                contactEdit.classList.remove("hidden");
+                btnReset.classList.remove("hidden");
+                btnReset.classList.add("inline-flex");
+                textEdit.textContent = "完成編輯";
+                iconEdit.setAttribute("data-lucide", "check");
+            } else {
+                profileEdit.classList.add("hidden");
+                contactEdit.classList.add("hidden");
+                btnReset.classList.add("hidden");
+                btnReset.classList.remove("inline-flex");
+                textEdit.textContent = "編輯資料";
+                iconEdit.setAttribute("data-lucide", "pencil");
+                showToast("名片資料已更新並儲存");
+            }
+
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        /**
+         * 恢復預設範例資料
+         */
+        function resetToDefault() {
+            currentProfile = { ...DEFAULT_PROFILE };
+            localStorage.removeItem(STORAGE_KEY);
+            syncInputsWithProfile();
+            renderAll();
+            showToast("已恢復預設範例內容");
+        }
+
+        /**
+         * 觸發大頭貼檔案選擇器
+         */
+        function triggerAvatarUpload() {
+            document.getElementById("avatar-input").click();
+        }
+
+        /**
+         * 處理大頭貼上傳並自動裁切壓縮成高畫質正方圖片
+         */
+        function handleAvatarChange(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = new Image();
+                img.onload = function () {
+                    const canvas = document.createElement("canvas");
+                    const size = 320;
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext("2d");
+
+                    const minSide = Math.min(img.width, img.height);
+                    const sx = (img.width - minSide) / 2;
+                    const sy = (img.height - minSide) / 2;
+
+                    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+                    currentProfile.avatar = canvas.toDataURL("image/jpeg", 0.88);
+                    saveToLocalStorage();
+                    renderAll();
+                    showToast("大頭貼已更新");
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = "";
+        }
+
+        /**
+         * 處理表單即時輸入變更並儲存
+         */
+        function handleInputUpdate() {
+            currentProfile.name = document.getElementById("input-name").value.trim() || "Your Name";
+            currentProfile.title = document.getElementById("input-title").value.trim();
+            currentProfile.bio = document.getElementById("input-bio").value.trim();
+            currentProfile.email = document.getElementById("input-email").value.trim();
+            // 自動移除使用者可能多輸入的 @ 符號
+            currentProfile.ig = document.getElementById("input-ig").value.trim().replace(/^@+/, "");
+            currentProfile.lineId = document.getElementById("input-line-id").value.trim();
+            currentProfile.lineUrl = document.getElementById("input-line-url").value.trim();
+            currentProfile.resumeUrl = document.getElementById("input-resume-url").value.trim();
+
+            saveToLocalStorage();
+            renderAll();
+        }
+
+        /**
+         * 複製指定聯絡欄位至剪貼簿 (相容 iFrame 環境)
+         */
+        function copyField(field) {
+            let textToCopy = "";
+            let label = "";
+
+            if (field === "email") {
+                textToCopy = currentProfile.email || "your.email@example.com";
+                label = "E-mail";
+            } else if (field === "ig") {
+                const igClean = (currentProfile.ig || "your_ig").replace(/^@+/, "");
+                textToCopy = `@${igClean}`;
+                label = "Instagram 帳號";
+            } else if (field === "lineId") {
+                textToCopy = currentProfile.lineId || "your_line_id";
+                label = "LINE ID";
+            }
+
+            if (!textToCopy) return;
+
+            const textarea = document.createElement("textarea");
+            textarea.value = textToCopy;
+            textarea.style.position = "fixed";
+            textarea.style.opacity = "0";
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            try {
+                document.execCommand("copy");
+                showToast(`已複製 ${label}：${textToCopy}`);
+            } catch (err) {
+                showToast("複製失敗，請手動選取複製", true);
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        /**
+         * 將名片卡片匯出並下載為高畫質 PNG 圖片
+         */
+        async function downloadCardImage() {
+            if (typeof html2canvas === "undefined") {
+                showToast("圖片匯出元件載入中，請稍後再試", true);
+                return;
+            }
+
+            // 若目前處於編輯模式，暫時隱藏表單以確保截圖美觀
+            const wasEditing = isEditMode;
+            if (wasEditing) {
+                document.getElementById("profile-edit").classList.add("hidden");
+                document.getElementById("contact-edit").classList.add("hidden");
+            }
+
+            showToast("正在產生高畫質名片圖...");
+
+            try {
+                const cardEl = document.getElementById("card-capture-area");
+                const canvas = await html2canvas(cardEl, {
+                    scale: 3,
+                    useCORS: true,
+                    backgroundColor: "#f8fafc",
+                    logging: false
+                });
+
+                const link = document.createElement("a");
+                const safeName = (currentProfile.name || "digital-card").replace(/[\\/:*?"<>|]/g, "_");
+                link.download = `${safeName}_數位名片.png`;
+                link.href = canvas.toDataURL("image/png");
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                showToast("高畫質名片圖已下載！");
+            } catch (err) {
+                console.error("匯出名片圖失敗:", err);
+                showToast("匯出圖片時發生錯誤", true);
+            } finally {
+                if (wasEditing) {
+                    document.getElementById("profile-edit").classList.remove("hidden");
+                    document.getElementById("contact-edit").classList.remove("hidden");
+                }
+            }
+        }
+
+        /**
+         * 將目前設定資料內嵌至 HTML 原始碼並下載為獨立 HTML 檔案
+         */
+        function exportStandaloneHTML() {
+            try {
+                // 取得完整 HTML 並移除動態生成的 DOM 內容，保留乾淨結構
+                const docClone = document.documentElement.cloneNode(true);
+                const qrContact = docClone.querySelector("#qrcode-contact");
+                const qrResume = docClone.querySelector("#qrcode-resume");
+                if (qrContact) qrContact.innerHTML = "";
+                if (qrResume) qrResume.innerHTML = "";
+
+                let htmlContent = "<!DOCTYPE html>\n" + docClone.outerHTML;
+                const serializedProfile = JSON.stringify(currentProfile, null, 4);
+
+                htmlContent = htmlContent.replace(
+                    /\/\*__PROFILE_DATA_START__\*\/[\s\S]*?\/\*__PROFILE_DATA_END__\*\//,
+                    `/*__PROFILE_DATA_START__*/${serializedProfile}/*__PROFILE_DATA_END__*/`
+                );
+
+                const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                const safeName = (currentProfile.name || "digital-card").replace(/[\\/:*?"<>|]/g, "_");
+                link.href = url;
+                link.download = `${safeName}_個人名片.html`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+
+                showToast("已儲存為獨立 HTML 檔案！");
+            } catch (err) {
+                console.error("匯出 HTML 失敗:", err);
+                showToast("儲存 HTML 檔案時發生錯誤", true);
+            }
+        }
+
+        /**
+         * 顯示底部提示 Toast 訊息
+         */
+        function showToast(message, isError = false) {
+            const toast = document.getElementById("toast");
+            const msgEl = document.getElementById("toast-message");
+            const iconEl = document.getElementById("toast-icon");
+
+            msgEl.textContent = message;
+            iconEl.setAttribute("data-lucide", isError ? "alert-circle" : "check-circle-2");
+            iconEl.className = isError
+                ? "w-4 h-4 text-rose-400 shrink-0"
+                : "w-4 h-4 text-emerald-400 shrink-0";
+
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+
+            toast.classList.remove("opacity-0", "translate-y-3");
+            toast.classList.add("opacity-100", "translate-y-0");
+
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove("opacity-100", "translate-y-0");
+                toast.classList.add("opacity-0", "translate-y-3");
+            }, 2800);
+        }
+    </script>
+</body>
+</html>
