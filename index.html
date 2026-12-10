@@ -137,17 +137,17 @@
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-medium text-slate-600 mb-1">姓名</label>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">顯示姓名</label>
                             <input type="text" id="input-name" oninput="handleInputUpdate()" placeholder="Your Name" class="edit-input w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-600 mb-1">職稱 / 專業領域</label>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">職稱 / 頭銜</label>
                             <input type="text" id="input-title" oninput="handleInputUpdate()" placeholder="Your Title / Role" class="edit-input w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
                         </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-1">簡短個人標語 / 簡介</label>
-                        <textarea id="input-bio" rows="2" oninput="handleInputUpdate()" placeholder="在此輸入您的個人簡介、專長領域或座右銘..." class="edit-input w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 resize-none"></textarea>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">個人簡介</label>
+                        <textarea id="input-bio" rows="2" oninput="handleInputUpdate()" placeholder="輸入您的個人簡介..." class="edit-input w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 resize-none"></textarea>
                     </div>
                 </div>
             </section>
@@ -155,25 +155,24 @@
             <!-- 分隔線 -->
             <div class="my-6 border-t border-slate-200/70"></div>
 
-            <!-- 2. 聯絡方式與社群連結區塊 -->
+            <!-- 2. 聯絡方式與社群區塊 -->
             <section class="space-y-3">
                 <div class="flex items-center justify-between px-1">
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">聯絡方式與社群</h2>
-                    <span class="text-[11px] text-slate-400">點擊卡片開啟或複製</span>
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">聯絡與社群資訊</h2>
                 </div>
 
                 <!-- 編輯模式：聯絡資訊表單 -->
-                <div id="contact-edit" class="hidden space-y-3 bg-white/80 p-4 rounded-2xl border border-indigo-100 shadow-sm">
+                <div id="contact-edit" class="hidden space-y-3 bg-white/80 p-4 rounded-2xl border border-indigo-100 shadow-sm mb-3">
                     <div class="text-xs font-bold text-indigo-600 uppercase tracking-wider flex items-center gap-1.5">
-                        <i data-lucide="link" class="w-3.5 h-3.5"></i> 社群與連結設定
+                        <i data-lucide="contact" class="w-3.5 h-3.5"></i> 社群與連結設定
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-1">E-mail 電子信箱</label>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">E-mail 信箱</label>
                         <input type="email" id="input-email" oninput="handleInputUpdate()" placeholder="your.email@example.com" class="edit-input w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-medium text-slate-600 mb-1">Instagram 帳號 (不含@)</label>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Instagram 帳號 (不含 @)</label>
                             <input type="text" id="input-ig" oninput="handleInputUpdate()" placeholder="your_ig" class="edit-input w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
                         </div>
                         <div>
@@ -182,11 +181,11 @@
                         </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-1">Line 加好友連結 (QR Code 掃描目標)</label>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Line 加好友連結</label>
                         <input type="url" id="input-line-url" oninput="handleInputUpdate()" placeholder="https://line.me/ti/p/~your_line_id" class="edit-input w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-1">個人履歷 / 作品集網址 (履歷 QR Code 目標)</label>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">個人履歷 / 作品集網址 (QR Code 掃描目標)</label>
                         <input type="url" id="input-resume-url" oninput="handleInputUpdate()" placeholder="https://example.com/resume" class="edit-input w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
                     </div>
                 </div>
@@ -259,42 +258,34 @@
             <!-- 分隔線 -->
             <div class="my-6 border-t border-slate-200/70"></div>
 
-            <!-- 3. 雙 QR Code 展示區 -->
+            <!-- 3. 單一 QR Code 展示區 -->
             <section>
                 <div class="flex items-center justify-between px-1 mb-3">
                     <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">快速掃描行動條碼</h2>
-                    <span class="text-[11px] text-indigo-600 font-medium">即時動態生成</span>
+                    <!-- 切換 QR Code 目標按鈕 -->
+                    <div class="inline-flex rounded-lg bg-slate-100/90 p-0.5 border border-slate-200/70">
+                        <button type="button" id="tab-qr-resume" onclick="setQrTarget('resume')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-indigo-600 shadow-sm transition-all">
+                            個人履歷
+                        </button>
+                        <button type="button" id="tab-qr-line" onclick="setQrTarget('line')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-500 hover:text-slate-700 transition-all">
+                            LINE 聯絡
+                        </button>
+                    </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <!-- QR Code 1: 聯絡方式 / Line -->
-                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col items-center text-center transition-transform hover:-translate-y-0.5">
-                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold mb-3">
-                            <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
-                            <span>LINE 聯絡條碼</span>
-                        </div>
-                        <div class="p-2.5 bg-white rounded-xl border border-slate-100 shadow-inner">
-                            <div id="qrcode-contact" class="qr-wrapper w-[136px] h-[136px] flex items-center justify-center"></div>
-                        </div>
-                        <p class="mt-3 text-xs font-medium text-slate-700">掃描立即加 LINE 好友</p>
-                        <p id="qr-contact-caption" class="mt-0.5 text-[11px] text-slate-400 truncate max-w-full px-2"></p>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col items-center text-center transition-transform hover:-translate-y-0.5">
+                    <div id="qr-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-3">
+                        <i id="qr-badge-icon" data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                        <span id="qr-badge-text">個人履歷 QR Code</span>
                     </div>
-
-                    <!-- QR Code 2: 個人履歷 -->
-                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col items-center text-center transition-transform hover:-translate-y-0.5">
-                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-3">
-                            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                            <span>個人履歷條碼</span>
-                        </div>
-                        <div class="p-2.5 bg-white rounded-xl border border-slate-100 shadow-inner">
-                            <div id="qrcode-resume" class="qr-wrapper w-[136px] h-[136px] flex items-center justify-center"></div>
-                        </div>
-                        <a id="link-resume-direct" href="#" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700">
-                            <span>線上瀏覽完整履歷</span>
-                            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
-                        </a>
-                        <p id="qr-resume-caption" class="mt-0.5 text-[11px] text-slate-400 truncate max-w-full px-2"></p>
+                    <div class="p-3 bg-white rounded-2xl border border-slate-100 shadow-inner">
+                        <div id="qrcode-main" class="qr-wrapper w-[148px] h-[148px] flex items-center justify-center"></div>
                     </div>
+                    <a id="link-qr-direct" href="#" target="_blank" rel="noopener noreferrer" class="mt-3.5 inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-indigo-600 hover:text-indigo-700">
+                        <span id="qr-action-text">線上瀏覽完整履歷</span>
+                        <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                    </a>
+                    <p id="qr-caption" class="mt-1 text-[11px] text-slate-400 truncate max-w-full px-4"></p>
                 </div>
             </section>
 
@@ -336,6 +327,7 @@
             lineId: "your_line_id",
             lineUrl: "https://line.me/ti/p/~your_line_id",
             resumeUrl: "https://example.com/resume",
+            qrTarget: "resume", // 預設顯示個人履歷 QR Code，可切換為 'line'
             avatar: "" // 若為空字串則動態生成質感 SVG 預設頭像
         }/*__PROFILE_DATA_END__*/;
 
@@ -448,16 +440,63 @@
             document.getElementById("view-line-id").textContent = lineId;
             document.getElementById("link-line").href = lineUrl;
             document.getElementById("ext-line").href = lineUrl;
-            document.getElementById("qr-contact-caption").textContent = `ID: ${lineId}`;
 
             // 個人履歷
             const resumeUrl = currentProfile.resumeUrl || "https://example.com/resume";
-            document.getElementById("link-resume-direct").href = resumeUrl;
-            document.getElementById("qr-resume-caption").textContent = resumeUrl.replace(/^https?:\/\//, "");
 
-            // 生成雙 QR Code
-            renderQRCode("qrcode-contact", lineUrl);
-            renderQRCode("qrcode-resume", resumeUrl);
+            // 單一 QR Code 目標切換與渲染
+            const target = currentProfile.qrTarget === "line" ? "line" : "resume";
+            const tabResume = document.getElementById("tab-qr-resume");
+            const tabLine = document.getElementById("tab-qr-line");
+            const qrBadge = document.getElementById("qr-badge");
+            const qrBadgeIcon = document.getElementById("qr-badge-icon");
+            const qrBadgeText = document.getElementById("qr-badge-text");
+            const linkQrDirect = document.getElementById("link-qr-direct");
+            const qrActionText = document.getElementById("qr-action-text");
+            const qrCaption = document.getElementById("qr-caption");
+
+            if (target === "line") {
+                tabLine.className = "px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-emerald-600 shadow-sm transition-all";
+                tabResume.className = "px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-500 hover:text-slate-700 transition-all";
+
+                qrBadge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold mb-3";
+                qrBadgeIcon.setAttribute("data-lucide", "message-circle");
+                qrBadgeText.textContent = "LINE 聯絡 QR Code";
+
+                linkQrDirect.href = lineUrl;
+                linkQrDirect.className = "mt-3.5 inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-emerald-600 hover:text-emerald-700";
+                qrActionText.textContent = "掃描或點擊加 LINE 好友";
+                qrCaption.textContent = `LINE ID: ${lineId}`;
+
+                renderQRCode("qrcode-main", lineUrl);
+            } else {
+                tabResume.className = "px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-indigo-600 shadow-sm transition-all";
+                tabLine.className = "px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-500 hover:text-slate-700 transition-all";
+
+                qrBadge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-3";
+                qrBadgeIcon.setAttribute("data-lucide", "file-text");
+                qrBadgeText.textContent = "個人履歷 QR Code";
+
+                linkQrDirect.href = resumeUrl;
+                linkQrDirect.className = "mt-3.5 inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-indigo-600 hover:text-indigo-700";
+                qrActionText.textContent = "線上瀏覽完整履歷";
+                qrCaption.textContent = resumeUrl.replace(/^https?:\/\//, "");
+
+                renderQRCode("qrcode-main", resumeUrl);
+            }
+
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        /**
+         * 切換單一 QR Code 顯示目標（個人履歷 / LINE 聯絡）
+         */
+        function setQrTarget(target) {
+            currentProfile.qrTarget = target;
+            saveToLocalStorage();
+            renderAll();
         }
 
         /**
@@ -471,8 +510,8 @@
                 try {
                     new QRCode(container, {
                         text: text || "https://example.com",
-                        width: 120,
-                        height: 120,
+                        width: 132,
+                        height: 132,
                         colorDark: "#0f172a",
                         colorLight: "#ffffff",
                         correctLevel: QRCode.CorrectLevel.M
@@ -677,10 +716,8 @@
             try {
                 // 取得完整 HTML 並移除動態生成的 DOM 內容，保留乾淨結構
                 const docClone = document.documentElement.cloneNode(true);
-                const qrContact = docClone.querySelector("#qrcode-contact");
-                const qrResume = docClone.querySelector("#qrcode-resume");
-                if (qrContact) qrContact.innerHTML = "";
-                if (qrResume) qrResume.innerHTML = "";
+                const qrMain = docClone.querySelector("#qrcode-main");
+                if (qrMain) qrMain.innerHTML = "";
 
                 let htmlContent = "<!DOCTYPE html>\n" + docClone.outerHTML;
                 const serializedProfile = JSON.stringify(currentProfile, null, 4);
